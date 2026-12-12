@@ -1,0 +1,7 @@
+.vercel/
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc
+stitch_reference/

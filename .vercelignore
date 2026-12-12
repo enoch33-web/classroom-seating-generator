@@ -1,0 +1,11 @@
+stitch_reference/
+.vercel/
+.github/
+desktop_app.py
+build_exe.ps1
+requirements-desktop.txt
+build/
+dist/
+*.spec
+__pycache__/
+README.md

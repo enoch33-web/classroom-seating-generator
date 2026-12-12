@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>萬用教室分組座位生成器｜拖曳排位 × 自動就近圍桌引導</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+  <div class="app-shell">
+    <!-- 頂部導覽列（Stitch Classroom Clarity 風格） -->
+    <header class="top-bar">
+      <div class="brand-area">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span id="courseTag" class="course-tag">25 席｜5 組</span>
+          <h1 class="main-title">萬用教室分組座位生成器（拖曳排位 × 就近圍桌引導）</h1>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <nav class="mode-tabs" role="group" aria-label="模式切換">
+          <button id="btnModeEdit" class="mode-btn active" type="button" title="編輯初始座位 (E)">1. 編輯初始座位</button>
+          <button id="btnModeOrig" class="mode-btn" type="button" title="原始座位認組別 (1)">2. 原位認組</button>
+          <button id="btnModeGrouped" class="mode-btn" type="button" title="分組圍坐動畫 (2)">3. 分組圍坐</button>
+          <button id="btnModeRestore" class="mode-btn" type="button" title="下課回復原位 (3)">4. 回復原位</button>
+        </nav>
+
+        <div class="top-divider" aria-hidden="true"></div>
+
+        <div class="utility-btns">
+          <button id="btnMobileTimer" class="utility-btn mobile-only-btn" type="button" title="開關計時面板">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="13" r="8"></circle>
+              <path d="M12 9v4l2.5 1.5"></path>
+              <path d="M9 2h6"></path>
+            </svg>
+            <span id="mobileTimerBadge">01:00</span>
+          </button>
+          <button id="btnLoopDemo" class="utility-btn" type="button" title="循環演示 (L)">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"></polygon>
+            </svg>
+            <span>循環演示：關</span>
+          </button>
+          <button id="btnFullscreen" class="utility-btn utility-btn-teal" type="button" title="切換全螢幕 (F)">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+              <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+              <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+              <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+            </svg>
+            <span>全螢幕</span>
+          </button>
+          <button id="btnOpenDrawer" class="utility-btn drawer-toggle-btn" type="button" title="開啟工具／設定面板">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+              <circle cx="9" cy="6" r="2" fill="currentColor"></circle>
+              <circle cx="15" cy="12" r="2" fill="currentColor"></circle>
+              <circle cx="11" cy="18" r="2" fill="currentColor"></circle>
+            </svg>
+            <span>工具面板</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- 左側／全幅：教室平面圖主舞台 -->
+      <section class="classroom-card" aria-label="教室座位平面圖">
+        <div class="classroom-top">
+          <div class="classroom-top-spacer" aria-hidden="true"></div>
+          <div class="blackboard">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+              <path d="M8 21h8"></path>
+              <path d="M12 17v4"></path>
+            </svg>
+            <span>講台／黑板區（前方）</span>
+          </div>
+          <button id="btnFlipSides" class="side-flip-btn" type="button" title="互換靠窗與靠門標示">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 3l4 4-4 4"></path>
+              <path d="M20 7H4"></path>
+              <path d="M8 21l-4-4 4-4"></path>
+              <path d="M4 17h16"></path>
+            </svg>
+            <span>互換靠窗／靠門</span>
+          </button>
+        </div>
+
+        <div id="classroomFloor" class="classroom-floor show-grid">
+          <svg id="motionGuides" class="motion-guides" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div id="wallLeft" class="wall-label left">
+            <svg class="wall-ico wall-ico-window" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <line x1="12" y1="3" x2="12" y2="21"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+            </svg>
+            <span id="wallLeftText">靠窗側</span>
+          </div>
+          <div id="wallRight" class="wall-label right">
+            <svg class="wall-ico wall-ico-door" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path>
+              <path d="M2 21h20"></path>
+              <circle cx="15" cy="12" r="1" fill="currentColor"></circle>
+            </svg>
+            <span id="wallRightText">靠門／走廊側</span>
+          </div>
+          <!-- 座位節點與島嶼群組標籤由 app.js 動態建立 -->
+
+          <!-- 選取座位時出現的浮動觸控操作列 -->
+          <div id="floatingSeatBar" class="floating-seat-bar hidden" role="toolbar" aria-label="座位快速觸控操作">
+            <span id="floatingSeatLabel" class="floating-seat-pill">1-1</span>
+            <button id="btnFloatAdd" class="float-btn float-btn-teal" type="button">＋ 新增</button>
+            <button id="btnFloatRotate" class="float-btn hidden" type="button">↻ 旋轉 90°</button>
+            <select id="selectFloatGroup" class="float-select hidden" aria-label="切換座位組別"></select>
+            <button id="btnFloatDelete" class="float-btn float-btn-danger" type="button">刪除</button>
+          </div>
+        </div>
+
+        <div id="editFloorHint" class="floor-hint">
+          <strong>拖曳排位模式：</strong>滑鼠或手指直接拖動桌椅設定初始位置｜<strong>雙擊空白處</strong>新增座位｜點選座位可用下方浮動列或 <code>Delete</code> 刪除
+        </div>
+      </section>
+
+      <!-- 小螢幕抽屜背景遮罩 -->
+      <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
+      <!-- 右側（桌面）／滑出式抽屜與 Bottom Sheet（平板與手機）：操作與引導面板 -->
+      <aside id="sideDrawer" class="guide-pane" aria-label="操作與引導面板">
+        <div class="drawer-header">
+          <div class="drawer-handle" aria-hidden="true"></div>
+          <div class="drawer-title-row">
+            <span id="drawerTitle" class="drawer-title">座位設定與分組工具</span>
+            <button id="btnCloseDrawer" class="drawer-close-btn" type="button" aria-label="關閉面板">完成</button>
+          </div>
+        </div>
+
+        <!-- A. 編輯初始座位面板 -->
+        <div id="editPanel" class="panel-stack">
+          <section class="panel-card">
+            <div class="card-header-row">
+              <div class="card-title-with-ico">
+                <svg class="card-ico card-ico-navy" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                  <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                </svg>
+                <h3>1. 座位矩陣設定</h3>
+              </div>
+              <span id="seatCountBadge" class="count-badge">目前 25 席</span>
+            </div>
+            <div class="grid-form-row">
+              <label class="inline-field">
+                <span>排數</span>
+                <input id="inputRows" type="number" min="1" max="10" value="5">
+              </label>
+              <span class="times-sign">×</span>
+              <label class="inline-field">
+                <span>列數</span>
+                <input id="inputCols" type="number" min="1" max="10" value="5">
+              </label>
+              <button id="btnApplyGrid" class="btn-primary-sm" type="button">套用矩陣</button>
+            </div>
+            <div class="preset-row">
+              <span class="muted-label">範本：</span>
+              <button class="preset-btn" type="button" data-rows="4" data-cols="6">4×6 (24)</button>
+              <button class="preset-btn" type="button" data-rows="5" data-cols="5">5×5 (25)</button>
+              <button class="preset-btn" type="button" data-rows="5" data-cols="6">5×6 (30)</button>
+              <button class="preset-btn" type="button" data-rows="6" data-cols="6">6×6 (36)</button>
+            </div>
+          </section>
+
+          <section class="panel-card">
+            <div class="card-header-row">
+              <div class="card-title-with-ico">
+                <svg class="card-ico card-ico-navy" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 9l-3 3 3 3"></path>
+                  <path d="M9 5l3-3 3 3"></path>
+                  <path d="M15 19l-3 3-3-3"></path>
+                  <path d="M19 9l3 3-3 3"></path>
+                  <line x1="2" y1="12" x2="22" y2="12"></line>
+                  <line x1="12" y1="2" x2="12" y2="22"></line>
+                </svg>
+                <h3>2. 拖曳微調與增刪座位</h3>
+              </div>
+              <label class="chk-label">
+                <input id="chkSnapGrid" type="checkbox" checked>
+                <span>拖曳吸附格線</span>
+              </label>
+            </div>
+            <div class="tool-btn-row">
+              <button id="btnAddSeat" class="btn-secondary" type="button">＋ 新增座位</button>
+              <button id="btnDeleteSeat" class="btn-danger-outline" type="button" disabled>刪除選取</button>
+              <button id="btnRelabelSeats" class="btn-secondary" type="button" title="依位置由前到後、由左到右重新編號">重編座標</button>
+            </div>
+            <div id="selectedSeatHint" class="mini-hint">點選左側任一座位可選取或拖曳移動位置。</div>
+          </section>
+
+          <section class="panel-card highlight-card">
+            <div class="card-header-row">
+              <div class="card-title-with-ico">
+                <svg class="card-ico card-ico-teal" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+                <h3>3. 分組人數設定</h3>
+              </div>
+              <span id="groupDistPreview" class="dist-pill">每組 5 人</span>
+            </div>
+            <div class="group-slider-row">
+              <label for="rangeGroupCount" class="muted-label">分組數：</label>
+              <input id="rangeGroupCount" type="range" min="2" max="12" value="5">
+              <input id="inputGroupCount" type="number" min="2" max="12" value="5">
+              <span class="muted-label">組</span>
+            </div>
+            <div class="action-cta-row">
+              <button id="btnAutoGroup" class="btn-accent" type="button">✨ 自動產生分組座位</button>
+              <button id="btnReseedGroup" class="btn-secondary" type="button" title="換一組隨機種子重新演算其他空間切法">換分法</button>
+            </div>
+          </section>
+
+          <section class="panel-card">
+            <div class="card-header-row">
+              <div class="card-title-with-ico">
+                <svg class="card-ico card-ico-navy" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                  <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                  <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                <h3>4. 班級座位存檔與匯出入</h3>
+              </div>
+            </div>
+            <div class="profile-row">
+              <select id="selectProfile" aria-label="選擇已儲存班級"></select>
+              <button id="btnDeleteProfile" class="btn-danger-outline" type="button" title="刪除目前選取班級存檔">刪除</button>
+            </div>
+            <div class="profile-row">
+              <input id="inputProfileName" type="text" placeholder="輸入班級名稱（例：701 自然教室）" maxlength="32">
+              <button id="btnSaveProfile" class="btn-primary-sm" type="button">儲存班級</button>
+            </div>
+            <div class="profile-io-row">
+              <button id="btnExportJson" class="btn-secondary" type="button">匯出 JSON</button>
+              <button id="btnImportJson" class="btn-secondary" type="button">匯入 JSON</button>
+              <input id="fileImportJson" type="file" accept=".json,application/json" class="hidden">
+            </div>
+          </section>
+        </div>
+
+        <!-- B. 投影引導面板（原位／分組／復原） -->
+        <div id="guidePanel" class="panel-stack hidden">
+          <div class="status-card">
+            <div id="statusLabel" class="status-label">目前畫面：原始座位</div>
+            <h2 id="statusTitle" class="status-title">步驟一：看顏色認自己的組別</h2>
+            <p id="statusDesc" class="status-desc">請每位同學對照座位座標與顏色，確認自己是第幾組。</p>
+            <div id="groupedToolsRow" class="grouped-tools hidden">
+              <button id="btnFineTune" class="tool-toggle-btn" type="button">微調桌位：關</button>
+              <label class="chk-label">
+                <input id="chkShowGuides" type="checkbox" checked>
+                <span>顯示移動導引線</span>
+              </label>
+            </div>
+            <div id="selectedFineTuneBox" class="fine-tune-box hidden">
+              <span id="selectedFineTuneLabel" class="fine-tune-label">已選取：1-1</span>
+              <button id="btnRotateSeat" class="btn-secondary-xs" type="button">↻ 旋轉 90°</button>
+              <label class="inline-field-xs">
+                <span>改組：</span>
+                <select id="selectSeatGroup" aria-label="變更該座位組別"></select>
+              </label>
+            </div>
+          </div>
+
+          <div id="timerCard" class="timer-card">
+            <div class="timer-left">
+              <span id="timerCaption" class="timer-caption">搬桌計時器</span>
+              <span id="timerClock" class="timer-clock">01:00</span>
+            </div>
+            <div class="timer-actions">
+              <button id="btnTimerToggle" class="timer-btn timer-btn-primary" type="button">開始</button>
+              <button id="btnTimer60" class="timer-btn" type="button">60秒</button>
+              <button id="btnTimer30" class="timer-btn" type="button">30秒</button>
+              <button id="btnTimerReset" class="timer-btn" type="button">重設</button>
+            </div>
+          </div>
+
+          <div class="groups-card">
+            <div class="groups-header">
+              <h3 id="groupsTitle">各組就近搬桌口訣清單</h3>
+              <div id="filterPills" class="filter-pills"></div>
+            </div>
+            <div id="groupList" class="group-list"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 桌面底部圖例與快捷鍵列（Stitch Footer 結構） -->
+    <footer class="footer-bar">
+      <div class="legend-row">
+        <span class="legend-item"><span class="legend-bar-swatch"></span> 面向方向</span>
+        <span class="legend-item"><span class="legend-chair-swatch"></span> 椅背</span>
+        <span class="legend-item"><span class="legend-guide-swatch"></span> 移動導引線</span>
+      </div>
+      <div>快捷鍵：E 編輯｜1-4 切換階段｜空白鍵 計時｜L 循環演示｜F 全螢幕｜Del 刪除</div>
+    </footer>
+
+    <!-- 手機／小平板固定底部觸控導覽列（Inline SVG 圖示） -->
+    <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="行動觸控導覽列">
+      <button id="navEdit" class="mobile-nav-btn active" type="button" data-nav="edit">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+        </svg>
+        <span>編輯</span>
+      </button>
+      <button id="navOrig" class="mobile-nav-btn" type="button" data-nav="orig">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="5" width="16" height="12" rx="2"></rect>
+          <path d="M7 17v3"></path>
+          <path d="M17 17v3"></path>
+        </svg>
+        <span>原位</span>
+      </button>
+      <button id="navGrouped" class="mobile-nav-btn" type="button" data-nav="grouped">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>分組</span>
+      </button>
+      <button id="navRestore" class="mobile-nav-btn" type="button" data-nav="restore">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 14 4 9 9 4"></polyline>
+          <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+        </svg>
+        <span>復原</span>
+      </button>
+      <button id="navTools" class="mobile-nav-btn" type="button" data-nav="tools">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="18" x2="20" y2="18"></line>
+          <circle cx="9" cy="6" r="2" fill="currentColor"></circle>
+          <circle cx="15" cy="12" r="2" fill="currentColor"></circle>
+          <circle cx="11" cy="18" r="2" fill="currentColor"></circle>
+        </svg>
+        <span>工具面板</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 傳統 script 載入，確保雙擊 file:// 開啟完全免 CORS -->
+  <script src="grouping-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
