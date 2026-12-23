@@ -276,6 +276,7 @@
         g.rule = rules.rule;
         g.restoreRule = rules.restoreRule;
       } else {
+        g.zone = '暫無成員';
         g.rule = '目前此組無成員，可開啟微調將其他桌椅調整至此組。';
         g.restoreRule = '無成員需復原。';
       }
@@ -1004,22 +1005,69 @@
     }
   }
 
-  function applyProfile(profile) {
-    state.activeProfileId = profile.id;
-    state.groupCount = profile.groupCount || 5;
-    state.seed = profile.seed || 1;
-    state.seats = profile.seats.map(function (s, idx) {
+  function cloneSeatsList(seats) {
+    return seats.map(function (s, idx) {
       return {
         id: s.id || ('S_' + idx),
         label: s.label || String(idx + 1),
         group: s.group || 1,
         orig: { x: Number(s.orig.x), y: Number(s.orig.y), rot: Number(s.orig.rot) || 0 },
-        grouped: s.grouped ? { x: Number(s.grouped.x), y: Number(s.grouped.y), rot: Number(s.grouped.rot) || 0 } : { x: Number(s.orig.x), y: Number(s.orig.y), rot: 0 }
+        grouped: s.grouped
+          ? { x: Number(s.grouped.x), y: Number(s.grouped.y), rot: Number(s.grouped.rot) || 0 }
+          : { x: Number(s.orig.x), y: Number(s.orig.y), rot: 0 }
       };
     });
+  }
+
+  function applyProfile(profile) {
+    var rawSeats = Array.isArray(profile.seats) ? profile.seats : [];
+    state.activeProfileId = profile.id;
+    state.groupCount = clamp(Number(profile.groupCount) || 5, 2, Math.min(12, Math.max(2, rawSeats.length)));
+    state.seed = Number(profile.seed) || 1;
+    state.seats = cloneSeatsList(rawSeats);
     state.selectedSeatId = null;
     els.inputProfileName.value = profile.name;
-    runGroupingEngine(true);
+
+    var hasValidGrouped = rawSeats.length >= 2 && rawSeats.every(function (s) {
+      var gNum = Number(s.group);
+      return Boolean(
+        s &&
+        s.grouped &&
+        Number.isFinite(Number(s.grouped.x)) &&
+        Number.isFinite(Number(s.grouped.y)) &&
+        Number.isInteger(gNum) &&
+        gNum >= 1 &&
+        gNum <= state.groupCount
+      );
+    });
+
+    if (hasValidGrouped) {
+      var palette = global.GroupingEngine.GROUP_PALETTE;
+      state.metrics = global.GroupingEngine.computeDeskMetrics(state.seats.length);
+      state.groups = [];
+      for (var gId = 1; gId <= state.groupCount; gId += 1) {
+        var pal = palette[(gId - 1) % palette.length];
+        state.groups.push({
+          id: gId,
+          name: '第 ' + gId + ' 組',
+          zone: '暫無成員',
+          color: pal.color,
+          softBg: pal.softBg,
+          count: 0,
+          rule: '',
+          restoreRule: ''
+        });
+      }
+      state.islandCenters = {};
+      state.focusedGroup = 0;
+      rebuildGroupMap();
+      refreshGroupsMetadataFromSeats();
+      rebuildFloorNodes();
+      updateAllUI();
+    } else {
+      runGroupingEngine(true);
+    }
+
     renderProfileSelect();
   }
 
@@ -1042,7 +1090,7 @@
       name: name,
       groupCount: state.groupCount,
       seed: state.seed,
-      seats: state.seats
+      seats: cloneSeatsList(state.seats)
     };
     if (existing) {
       var idx = state.profiles.indexOf(existing);

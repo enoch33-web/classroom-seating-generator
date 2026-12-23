@@ -9,3 +9,5 @@ dist/
 *.spec
 __pycache__/
 README.md
+使用說明與開發規劃紀錄.md
+討論與決策紀錄.md

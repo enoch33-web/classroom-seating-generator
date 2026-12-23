@@ -331,19 +331,10 @@
             var na = ca.count;
             var nb = cb.count;
 
-            // 交換後對新質心的精確 SSE 變化計算，避免大筆資料重算
-            var oldCost =
-              distSq(points[a].x, points[a].y, ca.x, ca.y) +
-              distSq(points[b].x, points[b].y, cb.x, cb.y);
-
             var newCaX = (ca.x * na - points[a].x + points[b].x) / na;
             var newCaY = (ca.y * na - points[a].y + points[b].y) / na;
             var newCbX = (cb.x * nb - points[b].x + points[a].x) / nb;
             var newCbY = (cb.y * nb - points[b].y + points[a].y) / nb;
-
-            var deltaA = (na - 1) * distSq(ca.x, ca.y, newCaX, newCaY) +
-              distSq(points[b].x, points[b].y, newCaX, newCaY) -
-              (na - 1) * 0 - distSq(points[a].x, points[a].y, ca.x, ca.y);
 
             // 直接計算該兩組新總 SSE 變化量（比對原兩組 SSE）
             var oldGroupSSE = 0;
@@ -373,8 +364,6 @@
               centroids[gb] = { x: newCbX, y: newCbY, count: nb };
               improved = true;
             }
-            void oldCost;
-            void deltaA;
           }
         }
         if (!improved) {
