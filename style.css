@@ -51,8 +51,8 @@ html, body {
   grid-template-rows: auto 1fr auto;
   height: 100vh;
   height: 100dvh;
-  width: 100vw;
-  max-width: 1920px;
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
 }
 
@@ -81,8 +81,8 @@ html, body {
 .top-bar {
   background: var(--navy);
   color: var(--white);
-  padding: 8px 24px;
-  min-height: 64px;
+  padding: clamp(6px, 0.8vh, 10px) clamp(12px, 1.6vw, 24px);
+  min-height: 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -95,6 +95,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1 1 0%;
   min-width: 0;
 }
 
@@ -116,6 +117,8 @@ html, body {
   align-items: center;
   gap: 12px;
   min-width: 0;
+  flex: 1 1 0%;
+  overflow: hidden;
 }
 
 .course-tag {
@@ -242,7 +245,7 @@ html, body {
 /* ==================== 主舞台雙欄佈局 ==================== */
 .main-grid {
   display: grid;
-  grid-template-columns: 1.72fr 1fr;
+  grid-template-columns: minmax(0, 1fr) clamp(330px, 31vw, 480px);
   gap: 16px;
   padding: 14px 20px;
   min-height: 0;
@@ -321,14 +324,27 @@ html, body {
   transform: scale(0.96);
 }
 
-/* 點陣網格教室地板 */
-.classroom-floor {
+/* 點陣網格教室地板外層與比例舞台 */
+.classroom-stage-wrap {
   flex: 1;
   min-height: 0;
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background-color: var(--surface-floor);
   background-image: radial-gradient(#C5C6CE 1.25px, transparent 1.25px);
   background-size: 20px 20px;
+  overflow: hidden;
+  padding: 6px clamp(28px, 3vw, 44px);
+}
+
+.classroom-floor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  flex: 0 0 auto;
+  background: transparent;
   overflow: hidden;
   touch-action: none;
   user-select: none;
@@ -337,10 +353,9 @@ html, body {
 
 .classroom-floor.show-grid {
   background-image:
-    radial-gradient(#B6BCC8 1.3px, transparent 1.3px),
     linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
-  background-size: 20px 20px, 4% 4%, 4% 4%;
+  background-size: 4% 4%, 4% 4%;
 }
 
 .motion-guides {
@@ -493,8 +508,8 @@ html, body {
   position: absolute;
   width: var(--desk-w);
   height: var(--desk-h);
-  min-width: 44px;
-  min-height: 38px;
+  min-width: 24px;
+  min-height: 22px;
   transform: translate(-50%, -50%) rotate(0deg);
   transition: left 0.85s cubic-bezier(0.22, 1, 0.36, 1),
               top 0.85s cubic-bezier(0.22, 1, 0.36, 1),
@@ -543,14 +558,15 @@ html, body {
 .desk-body {
   width: 100%;
   height: 100%;
-  border-radius: 12px;
+  border-radius: var(--desk-radius, 12px);
   border: 1.5px solid rgba(197, 198, 206, 0.85);
   background: var(--white);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 7px 4px 5px;
+  padding: var(--desk-pad-v, 6px) var(--desk-pad-h, 4px) calc(var(--desk-pad-v, 6px) * 0.8);
+  overflow: hidden;
   position: relative;
   box-shadow: 0 2px 8px rgba(25, 44, 75, 0.08);
   transition: transform 0.14s ease, box-shadow 0.15s ease, border-color 0.15s ease;
@@ -567,7 +583,7 @@ html, body {
   top: 2px;
   left: 16%;
   right: 16%;
-  height: 4.5px;
+  height: var(--desk-bar-h, 4px);
   border-radius: 9999px;
   background: var(--seat-color, var(--navy));
 }
@@ -579,26 +595,34 @@ html, body {
   bottom: 2px;
   left: 28%;
   right: 28%;
-  height: 4px;
+  height: var(--desk-bar-h, 4px);
   border-radius: 9999px;
   background: var(--border-strong);
 }
 
 .seat-group-tag {
   margin-top: 2px;
-  font-size: clamp(9.5px, 0.72vw, 11.5px);
+  font-size: var(--desk-tag-size, 11px);
   font-weight: 800;
   color: var(--seat-color, var(--navy));
   background: var(--seat-bg, var(--surface-canvas));
-  padding: 1px 7px;
+  padding: 1px clamp(3px, 0.4vw, 7px);
   border-radius: 9999px;
   line-height: 1.25;
   white-space: nowrap;
+  max-width: 94%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.classroom-floor.compact-desks .seat-group-tag {
+  padding: 0 3px;
+  line-height: 1.1;
 }
 
 .seat-coord {
-  margin-bottom: 3px;
-  font-size: clamp(10.5px, 0.92vw, 14px);
+  margin-bottom: 1px;
+  font-size: var(--desk-coord-size, 13px);
   font-weight: 800;
   color: var(--text-main);
   line-height: 1.1;
@@ -608,10 +632,10 @@ html, body {
 .island-badge {
   position: absolute;
   transform: translate(-50%, -50%);
-  padding: 3px 11px;
+  padding: 2px 10px;
   border-radius: 9999px;
   color: var(--white);
-  font-size: 12px;
+  font-size: var(--badge-font-size, 12px);
   font-weight: 800;
   z-index: 4;
   pointer-events: none;
@@ -1315,8 +1339,25 @@ button {
   }
 }
 
-/* ==================== 平板與小筆電斷點 (< 1100px)：可收合側邊抽屜 ==================== */
-@media (max-width: 1099px) {
+/* ==================== 中型桌面／筆電頂部精簡 (< 1440px) ==================== */
+@media (max-width: 1439px) {
+  .title-sub {
+    display: none;
+  }
+
+  .mode-btn {
+    padding: 6px 11px;
+    font-size: 12.5px;
+  }
+
+  .utility-btn {
+    padding: 7px 11px;
+    font-size: 12.5px;
+  }
+}
+
+/* ==================== 平板與小筆電斷點 (< 1180px)：可收合側邊抽屜 ==================== */
+@media (max-width: 1179px) {
   .classroom-top-spacer {
     display: none;
   }
@@ -1408,6 +1449,25 @@ button {
   }
 }
 
+/* ==================== 768px ~ 1099px 平板與 1024 投影：頂部列自動兩行不溢位 ==================== */
+@media (max-width: 1099px) and (min-width: 768px) {
+  .top-bar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 8px 14px;
+  }
+
+  .top-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .top-divider {
+    display: none;
+  }
+}
+
 /* ==================== 手機與直向平板斷點 (< 768px)：底部抽屜 + 底部觸控導覽列 ==================== */
 @media (max-width: 767px) {
   .app-shell {
@@ -1415,8 +1475,17 @@ button {
   }
 
   .top-bar {
-    padding: 8px 12px;
-    min-height: 58px;
+    padding: 8px 10px;
+    min-height: 56px;
+    gap: 8px;
+  }
+
+  .brand-area {
+    gap: 8px;
+  }
+
+  .utility-btns {
+    gap: 5px;
   }
 
   .brand-text {
@@ -1426,7 +1495,8 @@ button {
   }
 
   .main-title {
-    font-size: 14.5px;
+    font-size: 14px;
+    max-width: 100%;
   }
 
   .course-tag {
@@ -1479,6 +1549,10 @@ button {
     padding: 6px 9px;
     font-size: 12px;
     min-height: 40px;
+  }
+
+  .classroom-stage-wrap {
+    padding: 4px 22px;
   }
 
   .wall-label {
@@ -1566,18 +1640,78 @@ button {
     color: var(--teal);
     font-weight: 800;
   }
+}
 
-  .seat-node {
-    min-width: 38px;
-    min-height: 34px;
+/* ==================== 矮螢幕適配（768p / 720p / Windows 150% DPI） ==================== */
+@media (max-height: 780px) {
+  .top-bar {
+    min-height: 50px;
+    padding: 5px clamp(10px, 1.4vw, 20px);
   }
 
-  .seat-group-tag {
-    font-size: 9px;
-    padding: 0 4px;
+  .main-grid {
+    gap: 10px;
+    padding: 8px 14px;
   }
 
-  .seat-coord {
-    font-size: 9.5px;
+  .classroom-top {
+    padding: 7px 14px;
+  }
+
+  .blackboard {
+    padding: 5px 20px;
+    font-size: 13.5px;
+    border-width: 3px;
+  }
+
+  .floor-hint {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .panel-stack {
+    gap: 7px;
+  }
+
+  .panel-card {
+    padding: 9px 11px;
+    gap: 6px;
+  }
+
+  .status-card {
+    padding: 9px 11px;
+    gap: 3px;
+  }
+
+  .timer-card {
+    padding: 9px 12px;
+  }
+
+  .timer-clock {
+    font-size: clamp(24px, 2vw, 30px);
+  }
+
+  .footer-bar {
+    padding: 5px 16px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-height: 660px) {
+  .classroom-top {
+    padding: 5px 12px;
+  }
+
+  .blackboard {
+    padding: 4px 14px;
+    font-size: 12.5px;
+  }
+
+  .floor-hint {
+    display: none;
+  }
+
+  .footer-bar {
+    padding: 4px 14px;
   }
 }

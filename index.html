@@ -23,7 +23,7 @@
         </div>
         <div class="brand-text">
           <span id="courseTag" class="course-tag">25 席｜5 組</span>
-          <h1 class="main-title">萬用教室分組座位生成器（拖曳排位 × 就近圍桌引導）</h1>
+          <h1 class="main-title">萬用教室分組座位生成器<span class="title-sub">（拖曳排位 × 就近圍桌引導）</span></h1>
         </div>
       </div>
 
@@ -101,8 +101,7 @@
           </button>
         </div>
 
-        <div id="classroomFloor" class="classroom-floor show-grid">
-          <svg id="motionGuides" class="motion-guides" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div id="classroomStageWrap" class="classroom-stage-wrap">
           <div id="wallLeft" class="wall-label left">
             <svg class="wall-ico wall-ico-window" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="3" width="18" height="18" rx="2"></rect>
@@ -119,7 +118,11 @@
             </svg>
             <span id="wallRightText">靠門／走廊側</span>
           </div>
-          <!-- 座位節點與島嶼群組標籤由 app.js 動態建立 -->
+
+          <div id="classroomFloor" class="classroom-floor show-grid">
+            <svg id="motionGuides" class="motion-guides" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <!-- 座位節點與島嶼群組標籤由 app.js 動態建立 -->
+          </div>
 
           <!-- 選取座位時出現的浮動觸控操作列 -->
           <div id="floatingSeatBar" class="floating-seat-bar hidden" role="toolbar" aria-label="座位快速觸控操作">
@@ -317,7 +320,7 @@
         <span class="legend-item"><span class="legend-chair-swatch"></span> 椅背</span>
         <span class="legend-item"><span class="legend-guide-swatch"></span> 移動導引線</span>
       </div>
-      <div>快捷鍵：E 編輯｜1-4 切換階段｜空白鍵 計時｜L 循環演示｜F 全螢幕｜Del 刪除</div>
+      <div>快捷鍵：E 編輯｜1-3 切換階段｜空白鍵 計時｜L 循環演示｜F 全螢幕｜Del 刪除</div>
     </footer>
 
     <!-- 手機／小平板固定底部觸控導覽列（Inline SVG 圖示） -->

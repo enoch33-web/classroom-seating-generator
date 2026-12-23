@@ -55,6 +55,8 @@
   var seatNodes = {};
   var islandBadges = {};
   var dragCtx = null;
+  var stageSyncRafId = null;
+  var stageResizeObserver = null;
 
   function showError(msg) {
     try {
@@ -92,7 +94,73 @@
   }
 
   function isCompactViewport() {
-    return global.innerWidth < 1100;
+    return global.innerWidth < 1180;
+  }
+
+  /**
+   * 依外層舞台可用空間計算教室地板尺寸（夾限長寬比 0.82 ~ 1.72），
+   * 並依課桌實際像素大小動態寫入字體、圓角與內距 CSS 變數。
+   */
+  function syncStageScale() {
+    if (!els.classroomStageWrap || !els.classroomFloor) {
+      return;
+    }
+    var wrap = els.classroomStageWrap;
+    var cs = global.getComputedStyle ? global.getComputedStyle(wrap) : null;
+    var padX = cs ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) : 0;
+    var padY = cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : 0;
+    var availW = wrap.clientWidth - padX;
+    var availH = wrap.clientHeight - padY;
+
+    if (availW <= 0 || availH <= 0) {
+      return;
+    }
+
+    var MIN_RATIO = 0.82;
+    var MAX_RATIO = 1.72;
+    var rawRatio = availW / availH;
+    var stageW = availW;
+    var stageH = availH;
+
+    if (rawRatio > MAX_RATIO) {
+      stageH = availH;
+      stageW = availH * MAX_RATIO;
+    } else if (rawRatio < MIN_RATIO) {
+      stageW = availW;
+      stageH = availW / MIN_RATIO;
+    }
+
+    stageW = Math.max(120, Math.floor(stageW));
+    stageH = Math.max(120, Math.floor(stageH));
+
+    els.classroomFloor.style.width = stageW + 'px';
+    els.classroomFloor.style.height = stageH + 'px';
+
+    var deskPxW = stageW * ((state.metrics.deskW || 8.0) / 100);
+    var deskPxH = stageH * ((state.metrics.deskH || 10.0) / 100);
+    var minDim = Math.min(deskPxW, deskPxH);
+
+    var floorStyle = els.classroomFloor.style;
+    floorStyle.setProperty('--desk-tag-size', clamp(minDim * 0.185, 8, 14).toFixed(1) + 'px');
+    floorStyle.setProperty('--desk-coord-size', clamp(minDim * 0.255, 9.5, 19).toFixed(1) + 'px');
+    floorStyle.setProperty('--desk-radius', clamp(minDim * 0.18, 6, 14).toFixed(1) + 'px');
+    floorStyle.setProperty('--desk-pad-v', clamp(minDim * 0.11, 3, 9).toFixed(1) + 'px');
+    floorStyle.setProperty('--desk-pad-h', clamp(minDim * 0.07, 2, 6).toFixed(1) + 'px');
+    floorStyle.setProperty('--desk-bar-h', clamp(minDim * 0.075, 2.5, 5.5).toFixed(1) + 'px');
+    floorStyle.setProperty('--badge-font-size', clamp(stageW * 0.0155, 10, 16).toFixed(1) + 'px');
+
+    els.classroomFloor.classList.toggle('compact-desks', minDim < 36);
+  }
+
+  function scheduleStageSync() {
+    if (stageSyncRafId !== null) {
+      return;
+    }
+    var raf = global.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+    stageSyncRafId = raf(function () {
+      stageSyncRafId = null;
+      syncStageScale();
+    });
   }
 
   function openDrawer() {
@@ -142,6 +210,7 @@
     state.metrics = m;
     doc.documentElement.style.setProperty('--desk-w', m.deskW + '%');
     doc.documentElement.style.setProperty('--desk-h', m.deskH + '%');
+    syncStageScale();
   }
 
   function runGroupingEngine(keepMode) {
@@ -1277,6 +1346,23 @@
         closeDrawer();
       }
     });
+
+    // 螢幕尺寸與容器大小自動適配監聽
+    function handleViewportResize() {
+      if (!isCompactViewport() && state.drawerOpen) {
+        closeDrawer();
+      }
+      scheduleStageSync();
+    }
+
+    global.addEventListener('resize', handleViewportResize);
+    global.addEventListener('orientationchange', handleViewportResize);
+    if (typeof global.ResizeObserver === 'function' && els.classroomStageWrap) {
+      stageResizeObserver = new global.ResizeObserver(function () {
+        scheduleStageSync();
+      });
+      stageResizeObserver.observe(els.classroomStageWrap);
+    }
   }
 
   function init() {
@@ -1298,6 +1384,7 @@
         sideDrawer: doc.getElementById('sideDrawer'),
         drawerTitle: doc.getElementById('drawerTitle'),
         btnFlipSides: doc.getElementById('btnFlipSides'),
+        classroomStageWrap: doc.getElementById('classroomStageWrap'),
         classroomFloor: doc.getElementById('classroomFloor'),
         motionGuides: doc.getElementById('motionGuides'),
         wallLeft: doc.getElementById('wallLeft'),
@@ -1370,6 +1457,7 @@
       applyProfile(state.profiles[0]);
       setMode('edit', false);
       updateTimerUI();
+      syncStageScale();
     } catch (err) {
       showError('初始化工具失敗：' + err.message);
     }
