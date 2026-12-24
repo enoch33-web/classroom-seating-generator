@@ -1405,6 +1405,9 @@
 
     global.addEventListener('resize', handleViewportResize);
     global.addEventListener('orientationchange', handleViewportResize);
+    if (global.visualViewport && typeof global.visualViewport.addEventListener === 'function') {
+      global.visualViewport.addEventListener('resize', scheduleStageSync);
+    }
     if (typeof global.ResizeObserver === 'function' && els.classroomStageWrap) {
       stageResizeObserver = new global.ResizeObserver(function () {
         scheduleStageSync();
